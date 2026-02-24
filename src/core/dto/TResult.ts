@@ -1,5 +1,5 @@
 export interface TResult<T> {
     data: T;
-    messages: string[];
+    message: string;
     success: boolean;
 }

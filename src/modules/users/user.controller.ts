@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { createTResult } from "@src/core/mappers/tresult.mapper";
-import { addUser, getUserByEmail, getUsers } from "./user.service";
+import { addUser, getUserByUsername, getUsers } from "./user.service";
 import {
   comparePassword,
   generateJWT,
@@ -9,18 +9,18 @@ import {
 
 export const login = async (req: Request, res: Response) => {
   try {
-    const { email, password } = req.body;
+    const { username, password } = req.body;
 
-    const user = await getUserByEmail(email);
+    const user = await getUserByUsername(username);
     console.log(user);
     if (!user) {
-      return res.status(401).json(createTResult("", ["User not found"]));
+      return res.status(401).json(createTResult("", "Usuario no encontrado", false));
     }
 
     const isPasswordValid = await comparePassword(password, user.password);
 
     if (!isPasswordValid) {
-      return res.status(401).json(createTResult("", ["Invalid password"]));
+      return res.status(401).json(createTResult("", "Contras`eña incorrecta", false));
     }
 
     return res.status(200).json(createTResult(await generateJWT(user)));
@@ -41,13 +41,13 @@ export const getAllUsers = async (req: Request, res: Response) => {
 
 export const createUser = async (req: Request, res: Response) => {
   try {
-    const { name, lastName, email, password, role } = req.body;
+    const { name, lastName, username, password, role } = req.body;
 
-    const existing = await getUserByEmail(email);
+    const existing = await getUserByUsername(username);
     if (existing) {
       return res
         .status(400)
-        .json(createTResult(null, ["Email already exists"]));
+        .json(createTResult(null, "Usuario ya existe"));
     }
 
     const hashed = await hashPassword(password);
@@ -55,22 +55,12 @@ export const createUser = async (req: Request, res: Response) => {
     const user = await addUser({
       name,
       lastName,
-      email,
+      username,
       password: hashed,
-      role: role ?? "USER",
+      role: role ?? "CAJERO",
     });
 
     return res.status(201).json(createTResult(user));
-  } catch (error: any) {
-    return res.status(500).json(createTResult(null, error.message));
-  }
-};
-
-export const getCoachesList = async (req: Request, res: Response) => {
-  try {
-    const { getCoaches } = require("./user.service");
-    const coaches = await getCoaches();
-    return res.status(200).json(createTResult(coaches));
   } catch (error: any) {
     return res.status(500).json(createTResult(null, error.message));
   }

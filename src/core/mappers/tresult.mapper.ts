@@ -1,13 +1,18 @@
 import { TResult } from "@src/core/dto/TResult";
 
-export const createTResult = <T>(data: T, message: string[] = [], ): TResult<T> => {
-    const hasMessage = message.length > 0;
-    const success = !hasMessage;
+export const createTResult = <T>(
+  data: T,
+  message: string = "Success",
+  success: boolean = true
+): TResult<T> => {
 
-    return {
-        data,
-        messages: hasMessage ? message : ["Success"],
-        success
+    if (message !== "Success") {
+        success = false;
     }
 
-}
+  return {
+    data,
+    message,
+    success
+  };
+};

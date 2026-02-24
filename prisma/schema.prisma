@@ -8,170 +8,291 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// --------------------------------------------------
+// 1. MÓDULO DE AUTENTICACIÓN Y USUARIOS
+// --------------------------------------------------
 model User {
-  id            Int            @id @default(autoincrement())
-  name          String
-  lastName      String?
-  email         String         @unique
-  password      String
-  role          Role           @default(USER)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  children      Child[]
-  appointments  Appointment[]
-  daySchedules  DaySchedule[]
-  evaluations   Evaluation[]
-  notifications Notification[]
-}
-
-enum Role {
-  ADMIN
-  USER
-  COACH
-}
-
-model TrainingMode {
-  id          Int     @id @default(autoincrement())
-  name        String  @unique
-  coachCost   Float   @default(0)
-  description String?
-  isActive    Boolean @default(true)
-
-  schedules    DaySchedule[]
-  appointments Appointment[]
-}
-
-model DaySchedule {
   id        Int      @id @default(autoincrement())
-  date      DateTime
-  startTime DateTime
-  endTime   DateTime
-  capacity  Int
-  modeId    Int
-  coachId   Int? // Optional for now to support legacy data, or existing
-
-  mode         TrainingMode  @relation(fields: [modeId], references: [id])
-  coach        User?         @relation(fields: [coachId], references: [id])
-  appointments Appointment[]
-
-  @@unique([date, startTime, endTime, coachId, modeId])
-}
-
-model Appointment {
-  id         Int      @id @default(autoincrement())
-  userId     Int
-  childId    Int?
-  scheduleId Int
-  modeId     Int
-  createdAt  DateTime @default(now())
-
-  user     User         @relation(fields: [userId], references: [id])
-  child    Child?       @relation(fields: [childId], references: [id])
-  schedule DaySchedule  @relation(fields: [scheduleId], references: [id])
-  mode     TrainingMode @relation(fields: [modeId], references: [id])
-}
-
-model Child {
-  id        Int       @id @default(autoincrement())
+  username  String   @unique
+  password  String
   name      String
   lastName  String?
-  birthDate DateTime?
-  userId    Int
-
-  user         User          @relation(fields: [userId], references: [id])
-  appointments Appointment[]
-  evaluations  Evaluation[]
-}
-
-// ---------------------------
-//  EVALUATIONS MODULE
-// ---------------------------
-
-model Evaluation {
-  id       Int      @id @default(autoincrement())
-  childId  Int
-  coachId  Int
-  date     DateTime @default(now())
-  age      Int?
-  category String? // Infantil, Juvenil, etc
-  notes    String? // Observaciones generales del coach
-
-  child Child @relation(fields: [childId], references: [id])
-  coach User  @relation(fields: [coachId], references: [id])
-
-  swingMetrics     SwingMetric[]
-  technicalRatings TechnicalRating[]
-  developmentLogs  DevelopmentLog[]
-
+  role      UserRole @default(CAJERO)
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  activityLogs ActivityLog[]
+  sales        Sale[]
+  cashSessions CashRegisterSession[]
+  expenses     Expense[]
+  movements    InventoryMovement[]
 }
 
-enum SwingLevel {
-  BASE
-  OPTIMO
-  ELITE
+enum UserRole {
+  ADMIN
+  CAJERO
+  TECNICO
+  SUPERVISOR
 }
 
-model SwingMetric {
-  id           Int        @id @default(autoincrement())
-  evaluationId Int
-  level        SwingLevel
-  speedMph     Float
-
-  evaluation Evaluation @relation(fields: [evaluationId], references: [id])
-
-  @@unique([evaluationId, level])
-}
-
-model TechnicalArea {
-  id   Int    @id @default(autoincrement())
-  name String @unique
-
-  ratings TechnicalRating[]
-}
-
-enum TechnicalLevel {
-  BAJO
-  MEDIO
-  ALTO
-}
-
-enum ProgressIndicator {
-  PROGRESO
-  ESTABLE
-  ATENCION
-}
-
-model TechnicalRating {
-  id           Int               @id @default(autoincrement())
-  evaluationId Int
-  areaId       Int
-  level        TechnicalLevel
-  indicator    ProgressIndicator
-
-  evaluation Evaluation    @relation(fields: [evaluationId], references: [id])
-  area       TechnicalArea @relation(fields: [areaId], references: [id])
-
-  @@unique([evaluationId, areaId])
-}
-
-model DevelopmentLog {
-  id           Int               @id @default(autoincrement())
-  evaluationId Int
-  date         DateTime
-  age          Int?
-  comments     String
-  indicator    ProgressIndicator
-
-  evaluation Evaluation @relation(fields: [evaluationId], references: [id])
-}
-
-model Notification {
+model ActivityLog {
   id        Int      @id @default(autoincrement())
   userId    Int
-  message   String
-  read      Boolean  @default(false)
+  action    String // Crear usuario, Ajustar stock, etc.
+  details   String? // JSON stringified or text details
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id])
+}
+
+// --------------------------------------------------
+// 2. MÓDULO DE INVENTARIO DE LLANTAS
+// --------------------------------------------------
+model Tire {
+  id           Int      @id @default(autoincrement())
+  brand        String
+  model        String
+  size         String // e.g., 205/55R16
+  type         TireType @default(NUEVA)
+  cost         Float
+  price        Float
+  currentStock Int      @default(0)
+  minStock     Int      @default(0)
+  sku          String?  @unique
+  entryDate    DateTime @default(now())
+  providerId   Int?
+  locationId   Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  provider      Provider?           @relation(fields: [providerId], references: [id])
+  location      Location?           @relation(fields: [locationId], references: [id])
+  movements     InventoryMovement[]
+  saleItems     SaleItemTire[]
+  purchaseItems PurchaseItem[]
+}
+
+model Location {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  aisle       String?
+  level       String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tires Tire[]
+}
+
+enum TireType {
+  NUEVA
+  SEMINUEVA
+  GALLITO
+}
+
+model InventoryMovement {
+  id       Int            @id @default(autoincrement())
+  tireId   Int
+  userId   Int
+  type     MovementAction // ENTRADA, SALIDA, AJUSTE
+  source   MovementSource // COMPRA, VENTA, MANUAL, TRASLADO
+  quantity Int
+  date     DateTime       @default(now())
+  notes    String?
+
+  tire Tire @relation(fields: [tireId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+}
+
+enum MovementAction {
+  ENTRADA
+  SALIDA
+  AJUSTE
+}
+
+enum MovementSource {
+  COMPRA
+  VENTA
+  MANUAL
+  TRASLADO
+}
+
+// --------------------------------------------------
+// 3. MÓDULO DE SERVICIOS DINÁMICOS
+// --------------------------------------------------
+model Service {
+  id          Int     @id @default(autoincrement())
+  name        String
+  description String?
+  basePrice   Float
+  isActive    Boolean @default(true)
+  category    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  saleItems SaleItemService[]
+}
+
+// --------------------------------------------------
+// 4. MÓDULO DE VENTAS (PUNTO DE VENTA)
+// --------------------------------------------------
+model Sale {
+  id            Int         @id @default(autoincrement())
+  date          DateTime    @default(now())
+  userId        Int
+  subtotal      Float       @default(0)
+  discount      Float       @default(0)
+  taxes         Float       @default(0)
+  total         Float
+  paymentMethod PaymentType
+  status        SaleStatus  @default(COMPLETADA)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User              @relation(fields: [userId], references: [id])
+  tireItems    SaleItemTire[]
+  serviceItems SaleItemService[]
+}
+
+enum PaymentType {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+  OTRO
+}
+
+enum SaleStatus {
+  COMPLETADA
+  CANCELADA
+  REEMBOLSADA
+}
+
+model SaleItemTire {
+  id        Int   @id @default(autoincrement())
+  saleId    Int
+  tireId    Int
+  quantity  Int
+  unitPrice Float
+  subtotal  Float
+
+  sale Sale @relation(fields: [saleId], references: [id])
+  tire Tire @relation(fields: [tireId], references: [id])
+}
+
+model SaleItemService {
+  id        Int   @id @default(autoincrement())
+  saleId    Int
+  serviceId Int
+  quantity  Int   @default(1)
+  unitPrice Float
+  subtotal  Float
+
+  sale    Sale    @relation(fields: [saleId], references: [id])
+  service Service @relation(fields: [serviceId], references: [id])
+}
+
+// --------------------------------------------------
+// 5. MÓDULO DE CAJA
+// --------------------------------------------------
+model CashRegisterSession {
+  id            Int           @id @default(autoincrement())
+  userId        Int
+  openDate      DateTime      @default(now())
+  closeDate     DateTime?
+  initialAmount Float         @default(0)
+  totalSales    Float         @default(0)
+  totalExpenses Float         @default(0)
+  difference    Float?
+  status        SessionStatus @default(ABIERTA)
+
+  user     User      @relation(fields: [userId], references: [id])
+  expenses Expense[]
+}
+
+enum SessionStatus {
+  ABIERTA
+  CERRADA
+}
+
+model Expense {
+  id          Int      @id @default(autoincrement())
+  sessionId   Int
+  userId      Int
+  amount      Float
+  description String
+  date        DateTime @default(now())
+
+  session CashRegisterSession @relation(fields: [sessionId], references: [id])
+  user    User                @relation(fields: [userId], references: [id])
+}
+
+// --------------------------------------------------
+// 6 Y 7. MÓDULO DE PROVEEDORES Y COMPRAS
+// --------------------------------------------------
+model Provider {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String?
+  address   String?
+  rfc       String?
+  contact   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tires     Tire[]
+  purchases PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id            Int            @id @default(autoincrement())
+  providerId    Int
+  date          DateTime       @default(now())
+  invoiceNumber String?
+  total         Float          @default(0)
+  status        PurchaseStatus @default(PENDIENTE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  provider Provider       @relation(fields: [providerId], references: [id])
+  items    PurchaseItem[]
+}
+
+enum PurchaseStatus {
+  PENDIENTE
+  RECIBIDA
+  PAGADA
+  CANCELADA
+}
+
+model PurchaseItem {
+  id         Int   @id @default(autoincrement())
+  purchaseId Int
+  tireId     Int
+  quantity   Int
+  unitPrice  Float
+  subtotal   Float
+
+  purchase PurchaseOrder @relation(fields: [purchaseId], references: [id])
+  tire     Tire          @relation(fields: [tireId], references: [id])
+}
+
+// --------------------------------------------------
+// 9. MÓDULO DE CONFIGURACIÓN
+// --------------------------------------------------
+model SystemSetting {
+  id                Int      @id @default(autoincrement())
+  businessName      String   @default("Llantera")
+  address           String?
+  phone             String?
+  taxRate           Float    @default(0.16) // IVA
+  currency          String   @default("MXN")
+  printerConfig     String? // JSON stringified configuration for printer
+  cashRegisterLimit Float    @default(5000)
+  updatedAt         DateTime @updatedAt
 }

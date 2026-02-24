@@ -28,6 +28,12 @@ app.use(
     swaggerUiHandler(req, res, next);
   }
 );
+
+// Endpoint to export swagger to Postman
+app.get("/swagger.json", (req, res) => {
+  const swaggerDocument = YAML.load("./swagger.yaml");
+  res.json(swaggerDocument);
+});
 // app.use(apiValidator());
 
 app.use("/api/v1", apiRouter);
@@ -43,7 +49,7 @@ app.use(
     console.log({ err: err.errors });
     res
       .status(err.status || 500)
-      .json(createTResult<any>(null, [err.message, err.errors]));
+      .json(createTResult<any>(null, err.message));
   }
 );
 

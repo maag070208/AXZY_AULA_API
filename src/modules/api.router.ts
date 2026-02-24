@@ -1,25 +1,23 @@
-
 import { Router } from "express";
 
 import indexRoute from "./index.routes";
 import userRoute from "./users/user.routes";
-import trainingModeRoute from "./trainingMode/trainingMode.controller";
-import dayScheduleRoute from "./daySchedule/daySchedule.routes";
-import appointmentRoute from "./appointment/appointment.routes";
-import childrenRoute from "./children/children.routes";
-import paymentsRoute from "./payments/payments.routes";
-import evaluationsRoute from "./evaluations/evaluations.routes";
-import notificationRoute from "./notification/notification.routes";
+import { locationRoutes } from "./locations/location.routes";
+import { tireRoutes } from "./tires/tire.routes";
+import { serviceRoutes } from "./services/service.routes";
+import { settingsRoutes } from "./settings/settings.routes";
+import { cashRegisterRoutes } from "./cash-register/cash-register.routes";
+import { saleRoutes } from "./sales/sales.routes";
 
 const apiRouter = Router();
 
 apiRouter.use("/", indexRoute);
 apiRouter.use("/users", userRoute);
-apiRouter.use("/training-modes", trainingModeRoute);
-apiRouter.use("/day-schedule", dayScheduleRoute);
-apiRouter.use("/appointments", appointmentRoute);
-apiRouter.use("/children", childrenRoute);
-apiRouter.use("/payments", paymentsRoute);
-apiRouter.use("/evaluations", evaluationsRoute);
-apiRouter.use("/notifications", notificationRoute);
+apiRouter.use("/locations", locationRoutes);
+apiRouter.use("/tires", tireRoutes);
+apiRouter.use("/services", serviceRoutes);
+apiRouter.use("/settings", settingsRoutes);
+apiRouter.use("/cash-register", cashRegisterRoutes);
+apiRouter.use("/sales", saleRoutes);
+
 export default apiRouter;

@@ -4,10 +4,10 @@ export const getUsers = async () => {
   return prismaClient.user.findMany();
 };
 
-export const getUserByEmail = async (email: string) => {
+export const getUserByUsername = async (username: string) => {
   return prismaClient.user.findFirst({
     where: {
-      email,
+      username,
     },
   });
 };
@@ -26,12 +26,3 @@ export const updateUser = async (id: number, data: any) => {
     data,
   });
 };
-
-export const getCoaches = async () => {
-  return prismaClient.user.findMany({
-    where: {
-      role: 'COACH',
-    },
-  });
-};
-
