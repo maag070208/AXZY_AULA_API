@@ -23,6 +23,10 @@ export const login = async (req: Request, res: Response) => {
       return res.status(401).json(createTResult("", "Contras`eña incorrecta", false));
     }
 
+    if (user.role !== "ADMIN" && user.role !== "CAJERO") {
+      return res.status(403).json(createTResult("", "Acceso denegado. Tu rol no tiene permisos para ingresar al portal.", false));
+    }
+
     return res.status(200).json(createTResult(await generateJWT(user)));
   } catch (error: any) {
     return res.status(500).json(createTResult("", error.message));
