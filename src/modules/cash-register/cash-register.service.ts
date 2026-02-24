@@ -1,10 +1,9 @@
 import { CashRegisterSession, Prisma, SessionStatus } from "@prisma/client";
 import { prismaClient } from "@src/core/config/database";
 
-export const getActiveSession = async (userId: number) => {
+export const getActiveSession = async () => {
   return prismaClient.cashRegisterSession.findFirst({
     where: {
-      userId,
       status: SessionStatus.ABIERTA,
     },
     include: {
@@ -18,10 +17,16 @@ export const openSession = async (
   userId: number,
   initialAmount: number
 ) => {
-  // Verificamos que no haya una sesión ya abierta
-  const activeSession = await getActiveSession(userId);
-  if (activeSession) {
-    throw new Error("Ya existe un turno de caja abierto para este usuario.");
+  // Verificamos que no haya NINGUNA sesión ya abierta a nivel global
+  const globalActiveSession = await prismaClient.cashRegisterSession.findFirst({
+    where: {
+      status: SessionStatus.ABIERTA,
+    },
+    include: { user: true }
+  });
+
+  if (globalActiveSession) {
+    throw new Error(`La caja ya se encuentra abierta actualmente por el usuario: ${globalActiveSession.user?.name} ${globalActiveSession.user?.lastName}. Debe cerrarla antes de abrir un nuevo turno.`);
   }
 
   return prismaClient.cashRegisterSession.create({

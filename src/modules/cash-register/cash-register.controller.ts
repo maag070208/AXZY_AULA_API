@@ -9,11 +9,7 @@ import {
 // Middleware should ideally inject user ID, for now we will expect it in body/query or params. Assuming req.body.userId or similar authentication payload.
 export const fetchActiveSession = async (req: Request, res: Response) => {
   try {
-    const userId = Number(req.query.userId || req.body.userId);
-    if (!userId) {
-        return res.status(400).json(createTResult(null, "ID de usuario requerido"));
-    }
-    const session = await getActiveSession(userId);
+    const session = await getActiveSession();
     return res.status(200).json(createTResult(session || null));
   } catch (error: any) {
     return res.status(500).json(createTResult(null, error.message));
